@@ -29,6 +29,7 @@ import { SystemHandlers }    from './handlers/SystemHandlers.js';
 import { DynproHandlers }    from './handlers/DynproHandlers.js';
 import { ClassicHandlers }   from './handlers/ClassicHandlers.js';
 import { DebugHandlers }     from './handlers/DebugHandlers.js';
+import { GuiHandlers }       from './handlers/GuiHandlers.js';
 import { renderLoginPage, renderLoginSuccess } from './auth/loginPage.js';
 import { SystemDef, loadRegistry, initialSystem, findSystem, describeSystem, ENV_SYSTEM_NAME } from './lib/systems.js';
 
@@ -152,6 +153,7 @@ export class AbapAdtServer extends Server {
   private dynproHandlers:    DynproHandlers;
   private classicHandlers:   ClassicHandlers;
   private debugHandlers:     DebugHandlers;
+  private guiHandlers:       GuiHandlers;
 
   /** objectUrl → LOCK_HANDLE for every lock this process currently holds. See trackLocks(). */
   private readonly heldLocks = new Map<string, string>();
@@ -184,6 +186,7 @@ export class AbapAdtServer extends Server {
     this.dataHandlers = this.qualityHandlers = this.gitHandlers = this.systemHandlers = this.dynproHandlers = undefined as any;
     this.classicHandlers = undefined as any;
     this.debugHandlers = undefined as any;
+    this.guiHandlers = undefined as any;
     this.buildHandlers();
 
     this.setupHandlers();
@@ -216,6 +219,8 @@ export class AbapAdtServer extends Server {
     // The debugger needs sessions of its own (listener/attach + an async trigger) on the same system.
     const sys = this.activeSystem;
     this.debugHandlers     = new DebugHandlers(this.adtClient, () => this.buildClient(sys), sys?.user || '');
+    // Web GUI browser state lives in lib/webgui.ts, so it survives this rebuild on sap_connect.
+    this.guiHandlers       = new GuiHandlers(this.adtClient, () => this.activeSystem);
 
     const elicitFn = (params: any) => this.elicitInput(params);
 
@@ -345,7 +350,7 @@ export class AbapAdtServer extends Server {
       this.sourceHandlers, this.objectHandlers, this.runHandlers,
       this.transportHandlers, this.dataHandlers, this.qualityHandlers,
       this.gitHandlers, this.systemHandlers, this.dynproHandlers,
-      this.classicHandlers, this.debugHandlers,
+      this.classicHandlers, this.debugHandlers, this.guiHandlers,
     ];
   }
 
