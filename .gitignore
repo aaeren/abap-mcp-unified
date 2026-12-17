@@ -1,0 +1,10 @@
+.env
+dist
+node_modules
+coverage
+*.code-workspace
+TEST_RESULTS*.md
+
+# local helper scripts with credentials — never commit
+fetch_abap_source.js
+save_abap_source.js
