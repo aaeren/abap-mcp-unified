@@ -184,8 +184,9 @@ export class TransportHandlers extends BaseHandler {
           'Import an already released transport request (e.g. a ToC waiting in the QA import queue) into the QA system, ' +
           'without confirmation prompts — like STMS_IMPORT → Import request. ' +
           'Runs from inside QA when the systems file names a qaSystem for the connected development system: when DEV and QA ' +
-          'are in different transport groups (TMSCSYS-NFSGRP) through STMS "Import Request" in a headless Web GUI session of QA ' +
-          '(only that copies the files; only the given request is selected, everything else in the queue is left alone), ' +
+          'are in different transport groups (TMSCSYS-NFSGRP) through STMS in a headless Web GUI session of QA: Refresh first ' +
+          '(STMS opens the queue as it was last read), then "Import Request" for the given request only — only that copies the files; ' +
+          'nothing else in the queue is imported (Refresh may bring other new requests into the queue, as in STMS), ' +
           'otherwise over SOAP RFC CTS_API_IMPORT_CHANGE_REQUEST; without qaSystem through TMS from the connected system. ' +
           'Waits for the end of the import in QA\'s import log (up to 10 minutes) and returns its return code. ' +
           'Reads the QA import log first: a request already imported is reported, not imported again (pass again=true to re-import). ' +
@@ -986,9 +987,9 @@ export class TransportHandlers extends BaseHandler {
       ? ` To let the tools import from inside QA, add "qaSystem": "<QA entry>" to "${active.name}" in the systems file and "allowImport": true to the QA entry (SOAP RFC /sap/bc/soap/rfc must be active in QA).`
       : '';
     return `${toc} is released but not imported into ${sid}. Retry with transport_import (transport ${toc}), ` +
-      `or import it in ${sid}: STMS_IMPORT → select ${toc} → Import Request, client ${client}. ` +
-      `With separate transport directories (transport groups) opening the import queue pulls the request in and ` +
-      `"Import Request" copies its files before importing; "Extras → Other Requests → Add" does not copy them (tp 0247).${setup}`;
+      `or import it in ${sid}: STMS_IMPORT → Refresh → select ${toc} → Import Request, client ${client}. ` +
+      `STMS opens the queue as it was last read (time in the list header); with separate transport directories (transport groups) ` +
+      `Refresh brings the request in and "Import Request" copies its files before importing; "Extras → Other Requests → Add" does not copy them (tp 0247).${setup}`;
   }
 
   /** The QA entry of the connected system (systems file "qaSystem"), or why it cannot be used. */
@@ -1087,9 +1088,10 @@ export class TransportHandlers extends BaseHandler {
   /**
    * Why TMS refused, from the TMS alert log of QA (TMSALOG).
    * tp 0247 on ADDTOBUFFER = data/cofile missing in QA's transport directory: DEV and QA are in
-   * different transport groups. Opening the QA import queue pulls new requests of the other group
-   * into the queue without files (TMS_MGR_TRANSMIT_TR_QUEUE); STMS "Import Request"
-   * (TMS_MGR_IMPORT_TR_REQUEST, dialog) copies the files (TMS_CI_GET_FILES) and imports.
+   * different transport groups. STMS_IMPORT opens the queue as it was last read; Refresh reads it again
+   * and brings new requests of the other group in without files (TMS_MGR_READ_TRANSPORT_QUEUE →
+   * TMS_MGR_TRANSMIT_TR_QUEUE without FTP). STMS "Import Request" copies the files of the selected
+   * request in its screen layer (TMS_UI_IMPORT_TR_REQUEST → TMS_MGR_TRANSMIT_TR_QUEUE) and imports.
    * "Other Requests → Add" and CTS_API_IMPORT_CHANGE_REQUEST only run ADDTOBUFFER → 0247.
    * A request deleted from the QA queue (DELFROMBUFFER) is not pulled in again: its entry in the
    * other group's buffer is already committed as transferred (seen in a customer landscape, 2026-12-17).
@@ -1113,7 +1115,7 @@ export class TransportHandlers extends BaseHandler {
       if (last?.MSGV1 === '0247') {
         parts.push(`tp ${last.MSGV1} "${last.MSGV2}": the data file / cofile of ${trkorr} is not in the transport directory of ${qa.name} — ` +
           `DEV and QA use different transport directories (transport groups). Only STMS "Import Request" in QA ` +
-          `(request in the queue, dialog logon) copies the files; Add and CTS_API_IMPORT_CHANGE_REQUEST do not.`);
+          `(request in the queue, dialog session) copies the files; Add and the RFC import APIs do not.`);
       } else if (last) {
         parts.push(`TMS alert ${last.FUNCTION} ${last.ERROR}${last.MSGV1 ? ` ${last.MSGV1}` : ''}${last.MSGV2 ? ` ${last.MSGV2}` : ''}`);
       }
