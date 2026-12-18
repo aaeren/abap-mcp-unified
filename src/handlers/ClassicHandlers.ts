@@ -605,6 +605,19 @@ IF sy-subrc <> 0.
   RETURN.
 ENDIF.
 COMMIT WORK.
+" The write stores only the source (EUDB); without this the screen keeps showing the old status.
+CALL FUNCTION 'RS_CUA_GENERATE'
+  EXPORTING
+    objectname       = '${program}'
+    without_messages = 'X'
+  EXCEPTIONS
+    OTHERS           = 1.
+IF sy-subrc <> 0.
+  MESSAGE ID sy-msgid TYPE 'S' NUMBER sy-msgno WITH sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4 INTO DATA(lv_gen_msg).
+  out->write( |ERROR:the GUI status was written but not generated (RS_CUA_GENERATE): { lv_gen_msg }| ).
+  RETURN.
+ENDIF.
+COMMIT WORK.
 DATA ls_cua TYPE ty_cua.
 ${ClassicHandlers.CUA_FETCH(program)}
 ${ClassicHandlers.JSON_OUT('ls_cua')}`;

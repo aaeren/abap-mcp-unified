@@ -51,6 +51,9 @@ What SE41 does, for `SET PF-STATUS` / `SET TITLEBAR`.
 - Menu bars are not supported; `has_menus: true` on read means a write would drop existing menus.
 - The program must be active. Keys: `F1`–`F12`, `SHIFT+Fn` (+12), `CTRL+Fn` (+24), or a number 1–99.
 - `toolbar: true` also places the function on the application toolbar.
+- The interface is generated after the write (`RS_CUA_GENERATE`), so a changed status is used at once.
+- A full-screen ALV without application toolbar buttons: set `header.no_toolbar: true` in `abap_dynpro_create` /
+  `abap_dynpro_update` ("Without Application Toolbar"), otherwise SAP GUI for Windows shows an empty strip below the title.
 
 ## Messages — `abap_message_read` / `abap_message_write`
 

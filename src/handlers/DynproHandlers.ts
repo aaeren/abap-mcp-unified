@@ -48,6 +48,7 @@ export class DynproHandlers extends BaseHandler {
         columns:    { type: 'number', description: 'Screen width in columns. Default 80.' },
         nextscreen: { type: 'string', description: 'Next screen number ("0" = back to caller). Default "0".' },
         descript:   { type: 'string', description: 'Short description.' },
+        no_toolbar: { type: 'boolean', description: 'Screen Painter attribute "Without Application Toolbar". Set true for a full-screen ALV: otherwise SAP GUI for Windows shows an empty strip below the title (not visible in Web GUI). Default false; abap_dynpro_update clears the attribute when it is omitted.' },
         language:   { type: 'string', description: 'Master language (1 char ISO code, e.g. "E"). Defaults to current SAP user language.' }
       }
     };
@@ -221,7 +222,9 @@ export class DynproHandlers extends BaseHandler {
       nextscreen: String(headerIn.nextscreen ?? '0'),
       descript:   String(headerIn.descript || ''),
       language:   String(headerIn.language || ''),
-      cursor_pos: String(headerIn.cursor_pos || '')
+      cursor_pos: String(headerIn.cursor_pos || ''),
+      // abap_dynpro_read returns 'X' / '', so that form must round-trip too.
+      no_toolbar: headerIn.no_toolbar === true || String(headerIn.no_toolbar ?? '').toUpperCase() === 'X' ? 'X' : ''
     };
 
     if (header.lines < 1 || header.columns < 1) {

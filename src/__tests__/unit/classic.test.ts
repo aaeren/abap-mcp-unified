@@ -98,6 +98,17 @@ describe('abap_gui_status_write', () => {
     expect(r.has_menus).toBe(false);
   });
 
+  it('generates the interface after the write, so the screen does not keep the old status', async () => {
+    const { h, bodies } = make(ok);
+    await h.handle('abap_gui_status_write', { program: 'zp', statuses: [{ code: '0100', keys: [{ key: 'F3', fcode: 'BACK', text: 'Geri' }] }] });
+    const write = bodies[0].indexOf("'RS_CUA_INTERNAL_WRITE'");
+    const generate = bodies[0].indexOf("'RS_CUA_GENERATE'");
+    expect(write).toBeGreaterThan(-1);
+    expect(generate).toBeGreaterThan(write);
+    expect(bodies[0].slice(generate)).toContain("objectname       = 'ZP'");
+    expect(bodies[0]).not.toMatch(/^\*/m);   // abap_run indents the body, so a "*" comment line does not compile
+  });
+
   it('rejects bad keys, duplicates and empty statuses', async () => {
     const { h, bodies } = make(ok);
     const st = (keys: any[]) => ({ program: 'ZP', statuses: [{ code: 'S1', keys }] });

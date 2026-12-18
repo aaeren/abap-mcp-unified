@@ -26,6 +26,11 @@ Collected from every past session that used the transport tools; each point was 
 - `transport_contents` includes the objects still in unreleased tasks (before, an open request looked empty), returns one line per object and a limit; `transport_list` falls back to E070 when the ADT list fails (400 on some releases); `transport_info` accepts a transport number.
 - `abap_run` deletes a leftover runner class from a failed run without asking when it is a `$TMP` class (the same elicitation problem made every later run fail).
 
+## Screen fixes (2026-12-18)
+
+- **`abap_gui_status_write` did not change the running screen.** `RS_CUA_INTERNAL_WRITE` stores only the source; the old generated status stayed in use, even after activating the program. The tool now calls `RS_CUA_GENERATE` after the write and reports a failed generation.
+- **`abap_dynpro_create` / `abap_dynpro_update` could not set "Without Application Toolbar".** New `header.no_toolbar`. Without it a full-screen ALV has an empty strip below the title in SAP GUI for Windows; Web GUI does not show it.
+
 ## Fixes from field notes (2026-12-17)
 
 Collected from the notes kept while using the tools on several customer and product systems. Each fix was tested live on an S/4HANA 2023 system with `$TMP` objects (23 checks).
